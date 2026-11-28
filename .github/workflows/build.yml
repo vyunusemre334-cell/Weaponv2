@@ -1,0 +1,39 @@
+name: Build Tactical Arms Mod
+
+on:
+  push:
+    branches: ["main", "master"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ZIP varsa ac
+        run: |
+          if [ ! -f build.gradle ]; then
+            ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+            [ -n "$ZIP_FILE" ] && unzip -q "$ZIP_FILE" -d extracted_source
+          fi
+          GRADLE_FILE=$(find . -maxdepth 3 -name build.gradle -not -path "./.git/*" | head -n 1)
+          echo "PROJ=$(dirname "$GRADLE_FILE")" >> $GITHUB_ENV
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        working-directory: ${{ env.PROJ }}
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tacticalarms-mod
+          path: ${{ env.PROJ }}/build/libs/*.jar
